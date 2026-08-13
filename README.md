@@ -498,3 +498,26 @@ in the same breath, reaches into a live server it just met — in one small, wel
 Not bad for a vending machine that decided to grow a spine.
 
 *The full script lives in [`hello_cma.py`](./hello_cma.py).*
+
+---------
+
+# OUTPUT
+
+```
+ uv run python hello_cma.py
+=== Hello world ===
+agent   agent_01Jo4wWZqjFXYddqu9hDt1sp v1 (Hello CMA)
+session sesn_01EUPuN5mc7d6pxAwE6bv5Wj
+> Say hello to the world.
+< Hello, world! 🌍 So glad you're here!
+
+=== MCP example ===
+agent   agent_01XPbrC3Z9piBLSbgxrPt2rS v2 (Hello CMA MCP)
+server  deepwiki -> https://mcp.deepwiki.com/mcp
+cred    none (connects unauthenticated)
+session sesn_01Hvw8gsKpxL1Rs1CGngw6MM
+> Summarize the GitHub repository 'modelcontextprotocol/python-sdk' in one sentence, using your tools to look it up.
+  tool -> ask_question({"question": "What is this repository and what does it do? Give a summary.", "repoName": "modelcontextprotocol/python-sdk"})
+  tool <- [ok] {"result":"This repository, `modelcontextprotocol/python-sdk`, is the Python SDK for the Model Context Protocol (MCP) . It provides both server and client components for building applications that in…
+< The `modelcontextprotocol/python-sdk` is the official Python SDK for the Model Context Protocol (MCP), enabling developers to build both MCP servers (exposing tools, resources, and prompts to LLMs) and MCP clients (connecting to any MCP server via transports like stdio, SSE, or Streamable HTTP).
+```
