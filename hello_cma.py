@@ -10,10 +10,11 @@ The shape to internalize:
               executes tools and reaches the network). Credentials are supplied per session.
 
 Step 1 — a plain conversational agent (no tools) says hello.
-Step 2 — an MCP-connected agent declares a remote MCP server, opens a session, and is asked to list
-the tools it can reach (and use one). The agent is the MCP *client*: the platform performs discovery
-and calls the tools. The default server is DeepWiki (`https://mcp.deepwiki.com/mcp`) — a free,
-public, no-auth MCP server (Cognition) for public GitHub repos — so it runs with no credentials.
+Step 2 — an MCP-connected agent declares a remote MCP server, opens a session, and answers a
+question it can only answer by calling a tool on that server. The agent is the MCP *client*: the
+platform performs discovery and calls the tools. The default server is DeepWiki
+(`https://mcp.deepwiki.com/mcp`) — a free, public, no-auth MCP server (Cognition) for public GitHub
+repos — so it runs with no credentials.
 
 Each agent is reconciled *idempotently* via a `demo` metadata marker: adopt what a previous run
 made, update it only when the definition drifted, create it when missing — so re-runs never
@@ -58,14 +59,14 @@ TURN_TIMEOUT_SECONDS = 120
 
 FRIENDLY_SYSTEM = "You are a friendly demo agent. Answer in a single short, warm sentence."
 MCP_SYSTEM = (
-    "You are a demo agent connected to an MCP server. Be concise and factual about the tools "
-    "available to you, and use them when asked."
+    "You are a research agent connected to an MCP server that answers questions about public "
+    "GitHub repositories. Use its tools to look things up, then reply with just the answer — one "
+    "sentence, no preamble and no talk of tool names."
 )
 HELLO_PROMPT = "Say hello to the world."
-LIST_TOOLS_PROMPT = (
-    "List the tools you can use from the MCP server, one per line. If one of them can look up a "
-    "GitHub repository, use it to summarize 'modelcontextprotocol/python-sdk' in one sentence; "
-    "otherwise just list the tools."
+MCP_PROMPT = (
+    "Summarize the GitHub repository 'modelcontextprotocol/python-sdk' in one sentence, using your "
+    "tools to look it up."
 )
 
 
@@ -336,7 +337,7 @@ def _handle_event(event: dict[str, Any], reply: list[str]) -> bool:
         print(f"  tool -> {event.get('name')}({json.dumps(event.get('input', {}))})")
     elif kind == EventType.TOOL_RESULT:
         outcome = "error" if event.get("is_error") else "ok"
-        print(f"  tool <- [{outcome}] {_content_text(event) or '(no text content)'}")
+        print(f"  tool <- [{outcome}] {_preview(_content_text(event)) or '(no text content)'}")
     elif kind == EventType.AGENT_MESSAGE:
         reply.append(_content_text(event))
     elif kind == EventType.ERROR:
@@ -354,6 +355,12 @@ def _content_text(event: dict[str, Any]) -> str:
     return "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
 
 
+def _preview(text: str, limit: int = 200) -> str:
+    """Collapse whitespace and clip to `limit` chars so a noisy tool result stays one tidy line."""
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
+
+
 # --- The two demos ------------------------------------------------------------------------------
 
 
@@ -368,7 +375,7 @@ async def demo_hello_world(client: anthropic.AsyncAnthropic, config: Config) -> 
 
 
 async def demo_mcp(client: anthropic.AsyncAnthropic, config: Config) -> None:
-    """Step 2 — an MCP-connected agent lists (and uses) the tools it discovers.
+    """Step 2 — an MCP-connected agent answers a question by calling a tool on a remote server.
 
     Defaults to the public no-auth DeepWiki server, so it runs with no credentials; point
     HELLO_MCP_URL elsewhere (and set HELLO_MCP_BEARER_TOKEN) to try another server.
@@ -384,7 +391,7 @@ async def demo_mcp(client: anthropic.AsyncAnthropic, config: Config) -> None:
     convo = await Conversation.open(
         client, agent, config.environment_id, title="Hello CMA MCP", vault_ids=vault_ids
     )
-    await _converse(convo, LIST_TOOLS_PROMPT)
+    await _converse(convo, MCP_PROMPT)
 
 
 def _print_agent(agent: BetaManagedAgentsAgent) -> None:
@@ -410,28 +417,3 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-
-"""
-=== Hello world ===
-agent   agent_01Jo4wWZqjFXYddqu9hDt1sp v1 (Hello CMA)
-session sesn_0193GFrSABuh1MUuNXP6KCcJ
-> Say hello to the world.
-< Hello, world — hope your day is off to a wonderful start! 🌍
-
-=== MCP example ===
-agent   agent_01XPbrC3Z9piBLSbgxrPt2rS v1 (Hello CMA MCP)
-server  deepwiki -> https://mcp.deepwiki.com/mcp
-cred    none (connects unauthenticated)
-session sesn_016wWSQXggbSoEqNbgwHjLi7
-> List the tools you can use from the MCP server, one per line. If one of them can look up a GitHub repository, use it to summarize 'modelcontextprotocol/python-sdk' in one sentence; otherwise just list the tools.
-  tool -> ask_question({"question": "What is this repository and what does it do? Summarize in one sentence.", "repoName": "modelcontextprotocol/python-sdk"})
-  tool <- [ok] {"result":"This repository contains the Model Context Protocol (MCP) Python SDK, which provides both server and client components for building applications that integrate with Large Language Models (LLMs) in a standardized way.   It allows you to create MCP servers that expose tools, resources, and prompts to LLM hosts, and MCP clients that connect to these servers. \n\nWiki pages you might want to explore:\n- [Overview (modelcontextprotocol/python-sdk)](/wiki/modelcontextprotocol/python-sdk#1)\n- [Installation & Dependencies (modelcontextprotocol/python-sdk)](/wiki/modelcontextprotocol/python-sdk#1.1)\n\nView this search on DeepWiki: https://deepwiki.com/search/what-is-this-repository-and-wh_f8255c1e-ff3f-4863-89d3-0998eab802af\n"}
-< Tools available from the MCP server:
-1. mcp__deepwiki__ask_question
-2. mcp__deepwiki__read_wiki_contents
-3. mcp__deepwiki__read_wiki_structure
-
-Since these can look up GitHub repositories, I'll use one to summarize the requested repo.
-**Summary:** `modelcontextprotocol/python-sdk` is the official Python SDK for the Model Context Protocol (MCP), providing both server and client components that let developers build standardized integrations between applications and Large Language Models by exposing/consuming tools, resources, and prompts.
-"""
