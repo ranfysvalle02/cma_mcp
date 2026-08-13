@@ -504,20 +504,19 @@ Not bad for a vending machine that decided to grow a spine.
 # OUTPUT
 
 ```
- uv run python hello_cma.py
 === Hello world ===
 agent   agent_01Jo4wWZqjFXYddqu9hDt1sp v1 (Hello CMA)
-session sesn_01EUPuN5mc7d6pxAwE6bv5Wj
+session sesn_01X9H3gAgDcJJz2geEZbcqyG
 > Say hello to the world.
-< Hello, world! 🌍 So glad you're here!
+< Hello, world! 🌍 Wishing you a wonderful day wherever you are!
 
 === MCP example ===
 agent   agent_01XPbrC3Z9piBLSbgxrPt2rS v2 (Hello CMA MCP)
 server  deepwiki -> https://mcp.deepwiki.com/mcp
 cred    none (connects unauthenticated)
-session sesn_01Hvw8gsKpxL1Rs1CGngw6MM
+session sesn_01N1HNKXEdDu9cb7efqbQU4Y
 > Summarize the GitHub repository 'modelcontextprotocol/python-sdk' in one sentence, using your tools to look it up.
   tool -> ask_question({"question": "What is this repository and what does it do? Give a summary.", "repoName": "modelcontextprotocol/python-sdk"})
-  tool <- [ok] {"result":"This repository, `modelcontextprotocol/python-sdk`, is the Python SDK for the Model Context Protocol (MCP) . It provides both server and client components for building applications that in…
-< The `modelcontextprotocol/python-sdk` is the official Python SDK for the Model Context Protocol (MCP), enabling developers to build both MCP servers (exposing tools, resources, and prompts to LLMs) and MCP clients (connecting to any MCP server via transports like stdio, SSE, or Streamable HTTP).
+  tool <- [ok] {"result":"This repository, `modelcontextprotocol/python-sdk`, is the official Python SDK for the Model Context Protocol (MCP) . It provides components for building both servers and clients that inte…
+< The `modelcontextprotocol/python-sdk` is the official Python SDK for the Model Context Protocol (MCP), providing a layered architecture (server, transport, client, and protocol foundation) that lets developers build MCP servers exposing tools, resources, and prompts to LLM applications, as well as clients to connect to those servers via transports like stdio, SSE, and Streamable HTTP.
 ```
